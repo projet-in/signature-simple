@@ -24,3 +24,11 @@ aucun compte, aucune donnée envoyée.
 ## Build
 `bash scripts/build-apk.sh` (clé propre dans `signing/`, gitignorée,
 à sauvegarder, jamais publiée).
+
+## Version web (iPhone / navigateur)
+`web/` : mêmes fonctions que l'app Android, dans Safari, ajoutable à l'écran
+d'accueil (Partager → Sur l'écran d'accueil). Aucun serveur, données locales
+(localStorage), pdf.js embarqué dans `web/vendor/` (pas de CDN), PDF généré
+en JS pur. `docs/` est la copie servie par GitHub Pages (source main /docs) :
+recopier `web/` vers `docs/` à chaque modification (`cp -r web/. docs/`).
+Partage aller-retour : un PDF signé reçu peut être rouvert et signé à son tour.

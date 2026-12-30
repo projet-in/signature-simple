@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signature simple</title>
+<meta name="description" content="Signature électronique simple sur smartphone : PDF, image ou texte, signature au doigt, export PDF. Tout reste sur l'appareil.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Signature">
+<meta name="theme-color" content="#1b4f72">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; background:#eef2f5; color:#17202a;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { background:#1b4f72; color:#fff; padding:14px 16px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.9; }
+  main { max-width:760px; margin:0 auto; padding:12px; }
+  section { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  h2 { font-size:16px; margin:0 0 10px; }
+  button, .filebtn { display:block; width:100%; padding:13px; margin:8px 0; font-size:16px; border:0; border-radius:10px;
+                     background:#1b4f72; color:#fff; text-align:center; cursor:pointer; -webkit-appearance:none; }
+  button.secondaire { background:#d6e4ec; color:#1b4f72; }
+  button:disabled { opacity:.45; }
+  input[type=text], textarea, select { width:100%; padding:12px; font-size:16px; border:1px solid #b8c6cf; border-radius:10px; margin:6px 0; background:#fff; }
+  textarea { min-height:110px; }
+  .note { font-size:13px; color:#44555f; line-height:1.45; }
+  .alerte { background:#fdf3e3; border:1px solid #e8c98a; border-radius:10px; padding:10px 12px; font-size:13.5px; line-height:1.45; }
+  #pad, #apercu { width:100%; border:1.5px dashed #7d99aa; border-radius:10px; background:#fff; touch-action:none; display:block; }
+  #pad { height:220px; }
+  .rangee { display:flex; gap:8px; }
+  .rangee button { flex:1; }
+  input[type=range] { width:100%; height:36px; }
+  ul { margin:6px 0; padding-left:18px; font-size:14px; line-height:1.5; }
+  #statut { font-size:14px; min-height:20px; }
+  .cache { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Signature simple</h1>
+  <p>Signer un document au doigt, tout reste sur l'appareil.</p>
+</header>
+<main>
+  <div class="alerte"><strong>Signature électronique simple</strong> : ce n'est <strong>pas</strong> une signature
+  qualifiée itsme/eID, sa valeur juridique est plus faible. Chacun signe pour lui-même :
+  ne signez pas à la place d'autrui.</div>
+
+  <section>
+    <h2>1. Document</h2>
+    <label class="filebtn" for="fichier">Choisir un PDF ou une image</label>
+    <input id="fichier" type="file" accept="application/pdf,image/*" class="cache">
+    <p class="note">Un PDF déjà signé reçu de quelqu'un peut être rouvert ici et signé à son tour, puis renvoyé.</p>
+    <textarea id="texte" placeholder="…ou saisir un texte comme document"></textarea>
+    <button id="btnTexte" class="secondaire">Utiliser ce texte comme document</button>
+    <p id="docInfo" class="note">Aucun document chargé.</p>
+  </section>
+
+  <section>
+    <h2>2. Signataire</h2>
+    <select id="personne"></select>
+    <input id="nouveauNom" type="text" placeholder="Nom d'une nouvelle personne" autocomplete="name">
+    <button id="btnPersonne" class="secondaire">Enregistrer cette personne</button>
+  </section>
+
+  <section>
+    <h2>3. Signature au doigt</h2>
+    <canvas id="pad"></canvas>
+    <div class="rangee">
+      <button id="btnEffacer" class="secondaire">Effacer</button>
+      <button id="btnPlacer">Placer la signature ↓</button>
+    </div>
+  </section>
+
+  <section id="sectionPlacement" class="cache">
+    <h2>4. Placement sur le document</h2>
+    <p class="note">Touchez/glissez la signature à l'endroit exact. Sans déplacement : bas de la dernière page.</p>
+    <canvas id="apercu"></canvas>
+    <div class="rangee">
+      <button id="pagePrec" class="secondaire">◀ Page</button>
+      <button id="pageSuiv" class="secondaire">Page ▶</button>
+    </div>
+    <p id="pageInfo" class="note"></p>
+    <label class="note" for="taille">Taille de la signature</label>
+    <input id="taille" type="range" min="15" max="80" value="38">
+    <div class="rangee">
+      <button id="tailleMoins" class="secondaire">Taille −</button>
+      <button id="taillePlus" class="secondaire">Taille +</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Terminer</h2>
+    <p id="signatairesInfo" class="note">Aucune signature validée pour l'instant.</p>
+    <button id="btnAjouter" class="secondaire">Ajouter un signataire</button>
+    <button id="btnExporter">Terminer et exporter le PDF</button>
+    <button id="btnRecommencer" class="secondaire">Recommencer les signatures</button>
+    <p id="statut" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Historique (sur cet appareil)</h2>
+    <ul id="historique"></ul>
+  </section>
+
+  <p class="note">Ajout à l'écran d'accueil iPhone : bouton Partager de Safari → « Sur l'écran d'accueil ».
+  Aucun serveur, aucun compte, aucune donnée envoyée.</p>
+</main>
+
+<script>
+// Icône d'écran d'accueil générée localement (repli si icon-180.png absent)
+(function () {
+  var c = document.createElement("canvas"); c.width = c.height = 180;
+  var x = c.getContext("2d"); x.fillStyle = "#1b4f72"; x.fillRect(0, 0, 180, 180);
+  x.strokeStyle = "#fff"; x.lineWidth = 7; x.lineJoin = "round"; x.beginPath();
+  [[25,120],[55,70],[75,125],[95,60],[115,120],[145,85],[160,105]].forEach(function (p, i) {
+    if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]);
+  });
+  x.stroke(); x.strokeStyle = "#aed6f1"; x.lineWidth = 4;
+  x.beginPath(); x.moveTo(25, 145); x.lineTo(160, 145); x.stroke();
+  var l = document.createElement("link"); l.rel = "apple-touch-icon"; l.href = c.toDataURL("image/png");
+  document.head.appendChild(l);
+})();
+</script>
+<script src="vendor/pdf.min.js"></script>
+<script>
+"use strict";
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
+
+var $ = function (id) { return document.getElementById(id); };
+var pages = [];            // [{canvas, w, h}]
+var docNom = "";
+var placees = [];          // signatures validées
+var courante = null;       // signature en cours de placement
+var pageAffichee = 0;
+var padVide = true;
+
+function statut(msg) { $("statut").textContent = msg; }
+function maintenant() {
+  var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+/* ---------- Personnes (localStorage) ---------- */
+function personnes() { try { return JSON.parse(localStorage.getItem("ss_personnes") || "[]"); } catch (e) { return []; } }
+function majPersonnes(sel) {
+  var liste = personnes(), s = $("personne"); s.innerHTML = "";
+  liste.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; s.appendChild(o); });
+  if (sel) s.value = sel;
+}
+$("btnPersonne").onclick = function () {
+  var nom = $("nouveauNom").value.trim(); if (!nom) return;
+  var liste = personnes(); if (liste.indexOf(nom) < 0) liste.push(nom);
+  localStorage.setItem("ss_personnes", JSON.stringify(liste));
+  $("nouveauNom").value = ""; majPersonnes(nom); statut("Personne enregistrée : " + nom);
+};
+majPersonnes();
+
+/* ---------- Historique (localStorage) ---------- */
+function majHistorique() {
+  var h = []; try { h = JSON.parse(localStorage.getItem("ss_historique") || "[]"); } catch (e) {}
+  $("historique").innerHTML = h.length ? "" : "<li>Aucun document signé pour l'instant.</li>";
+  h.slice().reverse().forEach(function (e) {
+    var li = document.createElement("li");
+    li.textContent = e.date + " — " + e.doc + " — " + e.signataires.join(", ");
+    $("historique").appendChild(li);
+  });
+}
+majHistorique();
+
+/* ---------- Chargement du document ---------- */
+function nouveauDocument(nom, nouvellesPages) {
+  docNom = nom; pages = nouvellesPages; placees = []; courante = null;
+  pageAffichee = pages.length - 1;
+  $("docInfo").textContent = nom + " — " + pages.length + " page" + (pages.length > 1 ? "s" : "") + ".";
+  $("sectionPlacement").classList.add("cache");
+  majSignatairesInfo(); statut("Document chargé. Signez au doigt (étape 3).");
+}
+$("fichier").onchange = function () {
+  var f = this.files[0]; if (!f) return;
+  if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) chargerPdf(f); else chargerImage(f);
+  this.value = "";
+};
+function chargerImage(f) {
+  var img = new Image(), url = URL.createObjectURL(f);
+  img.onload = function () {
+    var c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d").drawImage(img, 0, 0); URL.revokeObjectURL(url);
+    nouveauDocument(f.name, [{ canvas: c, w: c.width, h: c.height }]);
+  };
+  img.onerror = function () { statut("Image illisible."); };
+  img.src = url;
+}
+function chargerPdf(f) {
+  if (!window.pdfjsLib) { statut("Lecteur PDF non chargé."); return; }
+  statut("Lecture du PDF…");
+  f.arrayBuffer().then(function (buf) { return pdfjsLib.getDocument({ data: buf }).promise; })
+  .then(function (pdf) {
+    var rendu = [], chaine = Promise.resolve();
+    for (var i = 1; i <= pdf.numPages; i++) (function (n) {
+      chaine = chaine.then(function () { return pdf.getPage(n); }).then(function (page) {
+        var vp0 = page.getViewport({ scale: 1 });
+        var scale = Math.min(2.2, 1700 / vp0.width);
+        var vp = page.getViewport({ scale: scale });
+        var c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
+          rendu[n - 1] = { canvas: c, w: c.width, h: c.height };
+        });
+      });
+    })(i);
+    return chaine.then(function () { nouveauDocument(f.name, rendu); });
+  }).catch(function (e) { statut("PDF illisible : " + e.message); });
+}
+$("btnTexte").onclick = function () {
+  var texte = $("texte").value.trim(); if (!texte) { statut("Saisissez d'abord un texte."); return; }
+  var c = document.createElement("canvas"); c.width = 1240; c.height = 1754;
+  var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#17202a"; ctx.font = "40px sans-serif";
+  var y = 110;
+  texte.split("\n").forEach(function (par) {
+    var mots = par.split(" "), ligne = "";
+    mots.forEach(function (m) {
+      if (ctx.measureText(ligne + " " + m).width > c.width - 160 && ligne) { ctx.fillText(ligne, 80, y); y += 56; ligne = m; }
+      else ligne = ligne ? ligne + " " + m : m;
+    });
+    ctx.fillText(ligne, 80, y); y += 56;
+  });
+  nouveauDocument("Texte saisi", [{ canvas: c, w: c.width, h: c.height }]);
+};
+
+/* ---------- Pad de signature (défilement figé : touch-action:none) ---------- */
+var pad = $("pad"), pctx = pad.getContext("2d"), trace = null;
+function taillePad() {
+  var r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  var ancien = padVide ? null : pad.toDataURL();
+  pad.width = Math.round(r.width * dpr); pad.height = Math.round(220 * dpr);
+  pctx.lineWidth = 2.6 * dpr; pctx.lineCap = "round"; pctx.lineJoin = "round"; pctx.strokeStyle = "#123a5c";
+  if (ancien) { var i = new Image(); i.onload = function () { pctx.drawImage(i, 0, 0, pad.width, pad.height); }; i.src = ancien; }
+}
+function posPad(e) {
+  var r = pad.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * pad.width / r.width, y: (e.clientY - r.top) * pad.height / r.height };
+}
+pad.addEventListener("pointerdown", function (e) {
+  e.preventDefault(); pad.setPointerCapture(e.pointerId);
+  trace = posPad(e); padVide = false;
+  pctx.beginPath(); pctx.moveTo(trace.x, trace.y); pctx.lineTo(trace.x + 0.1, trace.y + 0.1); pctx.stroke();
+});
+pad.addEventListener("pointermove", function (e) {
+  if (!trace) return; e.preventDefault();
+  var p = posPad(e); pctx.beginPath(); pctx.moveTo(trace.x, trace.y); pctx.lineTo(p.x, p.y); pctx.stroke(); trace = p;
+});
+["pointerup", "pointercancel"].forEach(function (ev) { pad.addEventListener(ev, function () { trace = null; }); });
+$("btnEffacer").onclick = function () { pctx.clearRect(0, 0, pad.width, pad.height); padVide = true; };
+taillePad(); window.addEventListener("resize", taillePad);
+
+function signatureRecadree() {
+  var img = pctx.getImageData(0, 0, pad.width, pad.height), d = img.data;
+  var minX = pad.width, minY = pad.height, maxX = -1, maxY = -1;
+  for (var y = 0; y < pad.height; y++) for (var x = 0; x < pad.width; x++)
+    if (d[(y * pad.width + x) * 4 + 3] > 10) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  if (maxX < 0) return null;
+  var marge = 8;
+  minX = Math.max(0, minX - marge); minY = Math.max(0, minY - marge);
+  maxX = Math.min(pad.width - 1, maxX + marge); maxY = Math.min(pad.height - 1, maxY + marge);
+  var c = document.createElement("canvas"); c.width = maxX - minX + 1; c.height = maxY - minY + 1;
+  c.getContext("2d").drawImage(pad, minX, minY, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+
+/* ---------- Placement libre ---------- */
+$("btnPlacer").onclick = function () {
+  if (!pages.length) { statut("Chargez d'abord un document (étape 1)."); return; }
+  var nom = $("personne").value;
+  if (!nom) { statut("Enregistrez/sélectionnez d'abord le signataire (étape 2)."); return; }
+  if (padVide) { statut("Dessinez d'abord la signature (étape 3)."); return; }
+  var img = signatureRecadree(); if (!img) { statut("Signature vide."); return; }
+  var rang = placees.length;
+  courante = { nom: nom, date: maintenant(), img: img, page: pages.length - 1,
+               x: 0.58 - 0.45 * (rang % 2), y: 0.80 - 0.16 * Math.floor(rang / 2), wFrac: $("taille").value / 100 };
+  pageAffichee = courante.page;
+  $("sectionPlacement").classList.remove("cache");
+  dessinerApercu();
+  $("sectionPlacement").scrollIntoView({ behavior: "smooth" });
+  statut("Glissez la signature à l'endroit exact, puis étape 5.");
+};
+function dessinerSignature(ctx, sig, pageW, pageH) {
+  var w = sig.wFrac * pageW, h = w * sig.img.height / sig.img.width;
+  var x = sig.x * pageW, y = sig.y * pageH;
+  ctx.drawImage(sig.img, x, y, w, h);
+  var fs = Math.max(11, pageW * 0.016);
+  ctx.fillStyle = "#17202a"; ctx.font = fs + "px sans-serif";
+  ctx.fillText(sig.nom + " — " + sig.date, x, y + h + fs * 1.25);
+  ctx.font = (fs * 0.82) + "px sans-serif"; ctx.fillStyle = "#44555f";
+  ctx.fillText("Signé électroniquement (signature simple)", x, y + h + fs * 2.35);
+  return { x: x, y: y, w: w, h: h + fs * 2.6 };
+}
+function dessinerApercu() {
+  if (!pages.length) return;
+  var page = pages[pageAffichee], ap = $("apercu");
+  var largeur = ap.parentElement.clientWidth - 28;
+  var ratio = Math.min(1, largeur / page.w);
+  ap.width = Math.round(page.w * ratio); ap.height = Math.round(page.h * ratio);
+  ap.style.height = ap.height + "px";
+  var ctx = ap.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, ap.width, ap.height);
+  ctx.drawImage(page.canvas, 0, 0, ap.width, ap.height);
+  placees.forEach(function (s) { if (s.page === pageAffichee) dessinerSignature(ctx, s, ap.width, ap.height); });
+  if (courante && courante.page === pageAffichee) {
+    var b = dessinerSignature(ctx, courante, ap.width, ap.height);
+    ctx.strokeStyle = "#1b4f72"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); ctx.setLineDash([]);
+  }
+  $("pageInfo").textContent = "Page " + (pageAffichee + 1) + " / " + pages.length;
+}
+var glisse = null;
+$("apercu").addEventListener("pointerdown", function (e) {
+  if (!courante) return; e.preventDefault();
+  var ap = $("apercu"); ap.setPointerCapture(e.pointerId);
+  glisse = true; deplacer(e);
+});
+$("apercu").addEventListener("pointermove", function (e) { if (glisse) { e.preventDefault(); deplacer(e); } });
+["pointerup", "pointercancel"].forEach(function (ev) { $("apercu").addEventListener(ev, function () { glisse = null; }); });
+function deplacer(e) {
+  var ap = $("apercu"), r = ap.getBoundingClientRect();
+  var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  var hFrac = courante.wFrac * (courante.img.height / courante.img.width) * (pages[pageAffichee].w / pages[pageAffichee].h);
+  courante.x = Math.min(1 - courante.wFrac, Math.max(0, fx - courante.wFrac / 2));
+  courante.y = Math.min(1 - hFrac, Math.max(0, fy - hFrac / 2));
+  courante.page = pageAffichee;
+  dessinerApercu();
+}
+$("pagePrec").onclick = function () { if (pageAffichee > 0) { pageAffichee--; dessinerApercu(); } };
+$("pageSuiv").onclick = function () { if (pageAffichee < pages.length - 1) { pageAffichee++; dessinerApercu(); } };
+$("taille").oninput = function () { if (courante) { courante.wFrac = this.value / 100; dessinerApercu(); } };
+$("tailleMoins").onclick = function () { $("taille").value = Math.max(15, +$("taille").value - 5); $("taille").oninput(); };
+$("taillePlus").onclick = function () { $("taille").value = Math.min(80, +$("taille").value + 5); $("taille").oninput(); };
+window.addEventListener("resize", function () { if (!$("sectionPlacement").classList.contains("cache")) dessinerApercu(); });
+
+/* ---------- Plusieurs signataires + export ---------- */
+function majSignatairesInfo() {
+  $("signatairesInfo").textContent = placees.length
+    ? "Signatures validées : " + placees.map(function (s) { return s.nom; }).join(", ") + "."
+    : "Aucune signature validée pour l'instant.";
+}
+function validerCourante() {
+  if (!courante) return false;
+  placees.push(courante); courante = null;
+  pctx.clearRect(0, 0, pad.width, pad.height); padVide = true;
+  majSignatairesInfo(); dessinerApercu(); return true;
+}
+$("btnAjouter").onclick = function () {
+  if (!validerCourante()) { statut("Placez d'abord la signature en cours (étapes 3-4)."); return; }
+  statut("Signature validée. Choisissez la personne suivante, elle signe à son tour.");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+$("btnRecommencer").onclick = function () {
+  placees = []; courante = null; majSignatairesInfo(); dessinerApercu();
+  statut("Signatures effacées, document conservé.");
+};
+$("btnExporter").onclick = function () {
+  validerCourante();
+  if (!pages.length || !placees.length) { statut("Il faut un document et au moins une signature placée."); return; }
+  statut("Génération du PDF…");
+  var jpegs = pages.map(function (page, idx) {
+    var c = document.createElement("canvas"); c.width = page.w; c.height = page.h;
+    var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(page.canvas, 0, 0);
+    placees.forEach(function (s) { if (s.page === idx) dessinerSignature(ctx, s, c.width, c.height); });
+    return { data: c.toDataURL("image/jpeg", 0.88), w: page.w, h: page.h };
+  });
+  var blob = pdfDepuisJpegs(jpegs);
+  var nomFichier = (docNom.replace(/\.[^.]+$/, "") || "document") + "-signe.pdf";
+  var fichier = new File([blob], nomFichier, { type: "application/pdf" });
+  var h = []; try { h = JSON.parse(localStorage.getItem("ss_historique") || "[]"); } catch (e) {}
+  h.push({ date: maintenant(), doc: docNom, signataires: placees.map(function (s) { return s.nom; }) });
+  localStorage.setItem("ss_historique", JSON.stringify(h)); majHistorique();
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    navigator.share({ files: [fichier], title: nomFichier })
+      .then(function () { statut("PDF partagé : " + nomFichier); })
+      .catch(function () { telecharger(blob, nomFichier); });
+  } else telecharger(blob, nomFichier);
+};
+function telecharger(blob, nom) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  statut("PDF téléchargé : " + nom);
+}
+
+/* ---------- PDF pur JS : pages JPEG (DCTDecode) ---------- */
+function pdfDepuisJpegs(jpegs) {
+  var objets = [], offsets = [];
+  function b64versOctets(b64) {
+    var bin = atob(b64), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  var nPages = jpegs.length;
+  // 1 catalogue, 2 pages, puis par page : page, contenu, image
+  var kids = jpegs.map(function (_, i) { return (3 + i * 3) + " 0 R"; }).join(" ");
+  objets[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objets[2] = "<< /Type /Pages /Kids [" + kids + "] /Count " + nPages + " >>";
+  jpegs.forEach(function (j, i) {
+    var pPage = 3 + i * 3, pContenu = pPage + 1, pImage = pPage + 2;
+    var largPts = 595.28, hautPts = largPts * j.h / j.w;
+    objets[pPage] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + largPts.toFixed(2) + " " + hautPts.toFixed(2) +
+      "] /Resources << /XObject << /Im" + i + " " + pImage + " 0 R >> >> /Contents " + pContenu + " 0 R >>";
+    var flux = "q " + largPts.toFixed(2) + " 0 0 " + hautPts.toFixed(2) + " 0 0 cm /Im" + i + " Do Q";
+    objets[pContenu] = { dict: "<< /Length " + flux.length + " >>", flux: flux };
+    objets[pImage] = { dict: "<< /Type /XObject /Subtype /Image /Width " + j.w + " /Height " + j.h +
+      " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {LONG} >>",
+      octets: b64versOctets(j.data.split(",")[1]) };
+  });
+  var morceaux = [], pos = 0;
+  function pousser(x) {
+    var o = typeof x === "string" ? new TextEncoder().encode(x) : x;
+    morceaux.push(o); pos += o.length;
+  }
+  pousser("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  var total = 2 + nPages * 3;
+  for (var n = 1; n <= total; n++) {
+    offsets[n] = pos;
+    pousser(n + " 0 obj\n");
+    var o = objets[n];
+    if (typeof o === "string") pousser(o + "\n");
+    else if (o.flux !== undefined) pousser(o.dict + "\nstream\n" + o.flux + "\nendstream\n");
+    else { pousser(o.dict.replace("{LONG}", o.octets.length) + "\nstream\n"); pousser(o.octets); pousser("\nendstream\n"); }
+    pousser("endobj\n");
+  }
+  var xrefPos = pos;
+  var xref = "xref\n0 " + (total + 1) + "\n0000000000 65535 f \n";
+  for (var k = 1; k <= total; k++) xref += ("0000000000" + offsets[k]).slice(-10) + " 00000 n \n";
+  pousser(xref + "trailer\n<< /Size " + (total + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF");
+  return new Blob(morceaux, { type: "application/pdf" });
+}
+</script>
+</body>
+</html>

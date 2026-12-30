@@ -21,6 +21,29 @@ public class SignCoreTest{
     ok(!SignCore.canSign(true,"David",false),"no sig");
     ok(!SignCore.canSign(false,"David",true),"no doc");
     ok(SignCore.safeFileName("devis été/2026").equals("devis-t-2026"),"safe");
+    // Placement libre : bornes, taille, page
+    ok(SignCore.clampW(0.01f)==SignCore.MIN_W_FRAC && SignCore.clampW(2f)==SignCore.MAX_W_FRAC,"clampW");
+    ok(SignCore.clampPage(-1,5)==0 && SignCore.clampPage(9,5)==4 && SignCore.clampPage(2,0)==0,"clampPage");
+    float[] r=SignCore.rectFor(595,842,0.5f,0.5f,0.42f);
+    ok(Math.abs(r[0]+r[2]/2-297.5f)<1 && Math.abs(r[1]+r[3]/2-421f)<1,"rect center");
+    float[] edge=SignCore.rectFor(595,842,0f,1f,0.8f);
+    ok(edge[0]>=0 && edge[0]+edge[2]<=595 && edge[1]+edge[3]+SignCore.CAPTION_H<=842,"rect clamped");
+    float[] tiny=SignCore.rectFor(300,300,1f,0f,0.15f);
+    ok(tiny[0]>=0 && tiny[0]+tiny[2]<=300 && tiny[1]>=0,"rect small page");
+    // Défaut multi-signataires : positions distinctes, dans la page
+    float[] c0=SignCore.defaultCenter(595,842,0), c1=SignCore.defaultCenter(595,842,1),
+            c2=SignCore.defaultCenter(595,842,2);
+    ok(c1[0]<c0[0],"default second left of first");
+    ok(c2[1]<c0[1]||c2[0]!=c0[0],"default third distinct");
+    for(float[] c:new float[][]{c0,c1,c2}){
+      float[] rr=SignCore.rectFor(595,842,c[0],c[1],SignCore.DEF_W_FRAC);
+      ok(rr[0]>=0 && rr[0]+rr[2]<=595 && rr[1]+rr[3]+SignCore.CAPTION_H<=842,"default in page");
+    }
+    // Multi-signataires : historique une entrée, noms joints
+    ok(!SignCore.canExport(0) && SignCore.canExport(1) && SignCore.canExport(3),"canExport");
+    ok(SignCore.joinSigners(Arrays.asList("David"," Marianne ")).equals("David, Marianne"),"join");
+    String hm=SignCore.historyLineMulti("devis.pdf",Arrays.asList("David","Marianne"),456L);
+    ok(hm.equals("456\tdevis.pdf\tDavid, Marianne"),"history multi");
     System.out.println("Tests OK: "+n);
   }
 }

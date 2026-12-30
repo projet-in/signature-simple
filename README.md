@@ -1,18 +1,26 @@
-# Signature simple (prototype 1.0.1)
+# Signature simple (prototype 1.1.0)
 
 Application Android légère pour apposer une **signature électronique simple**
 dessinée au doigt sur un PDF, une image ou un texte saisi, puis exporter/partager
 le résultat en PDF. Personnes et historique stockés localement, aucun serveur,
 aucun compte, aucune donnée envoyée.
 
+## Fonctions
+- **Placement libre** : après le tracé, aperçu du document, signature posée au
+  doigt à l'endroit exact (glisser), taille réglable (curseur ou +/−), choix de
+  la page pour un PDF multi-pages. Sans déplacement : bas de la dernière page.
+- **Plusieurs signataires** : « Ajouter un signataire » enchaîne une autre
+  personne sur le même document sans exporter ; « Terminer et exporter »
+  produit un seul PDF avec toutes les signatures (nom + date/heure chacune).
+  Historique local : une entrée par document final, signataires listés.
+- Défilement figé pendant le tracé au doigt.
+
 ## Limites
 - Signature **simple** uniquement : pas une signature qualifiée itsme/eID,
   valeur juridique plus faible. Chacun signe pour lui-même.
-- PDF multi-pages : toutes les pages sont reprises, signature sur la dernière
-  page en bas à droite ; les pages sont rendues en image dans le PDF exporté
-  (texte d'origine non sélectionnable).
-- Pas de placement libre de la signature dans ce prototype.
+- PDF multi-pages : toutes les pages sont reprises, les pages sont rendues en
+  image dans le PDF exporté (texte d'origine non sélectionnable).
 
 ## Build
-`bash scripts/build-apk.sh` (clé propre créée dans `signing/`, gitignorée,
+`bash scripts/build-apk.sh` (clé propre dans `signing/`, gitignorée,
 à sauvegarder, jamais publiée).

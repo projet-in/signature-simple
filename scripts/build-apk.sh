@@ -9,8 +9,8 @@ JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk-17.0.21.1+2}"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/workspace/tools/android-sdk}"
 BT="$ANDROID_HOME/build-tools/35.0.0"
 JAR="$ANDROID_HOME/platforms/android-35/android.jar"
-VERSION_CODE="${VERSION_CODE:-1}"
-VERSION_NAME="${VERSION_NAME:-1.0.0}"
+VERSION_CODE="${VERSION_CODE:-2}"
+VERSION_NAME="${VERSION_NAME:-1.0.1}"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 bash scripts/run-tests.sh

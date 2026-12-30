@@ -1,4 +1,4 @@
-# Signature simple (prototype 1.0.0)
+# Signature simple (prototype 1.0.1)
 
 Application Android légère pour apposer une **signature électronique simple**
 dessinée au doigt sur un PDF, une image ou un texte saisi, puis exporter/partager

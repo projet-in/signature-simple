@@ -273,8 +273,18 @@ public class MainActivity extends Activity {
     }
     @Override public boolean onTouchEvent(MotionEvent e){
       switch(e.getActionMasked()){
-        case MotionEvent.ACTION_DOWN: path.moveTo(e.getX(),e.getY()); ink=true; break;
-        case MotionEvent.ACTION_MOVE: path.lineTo(e.getX(),e.getY()); break;
+        case MotionEvent.ACTION_DOWN:
+          // Figer le défilement : le ScrollView parent ne doit pas intercepter
+          // le geste pendant tout le tracé (sinon l'écran bouge en signant).
+          if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+          path.moveTo(e.getX(),e.getY()); ink=true; break;
+        case MotionEvent.ACTION_MOVE:
+          for(int i=0;i<e.getHistorySize();i++)path.lineTo(e.getHistoricalX(i),e.getHistoricalY(i));
+          path.lineTo(e.getX(),e.getY()); break;
+        case MotionEvent.ACTION_UP:
+        case MotionEvent.ACTION_CANCEL:
+          if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+          break;
         default: break;
       }
       invalidate(); return true;

@@ -1,0 +1,4 @@
+signing/
+build/
+local.properties
+*.apk
